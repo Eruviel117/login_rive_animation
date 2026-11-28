@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 //9.4 Importar Firebase Auth y el Login para cerrar sesión
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
+import '../widgets/book_card.dart';
 
 class BooksScreen extends StatelessWidget {
   const BooksScreen({super.key});
@@ -74,20 +75,17 @@ class BooksScreen extends StatelessWidget {
 
           final books = snapshot.data ?? [];
 
-          // 6.4 Mostrar los libros de la base de datos con su categoría
-          return ListView.builder(
+          // 11.5 Cuadrícula de tarjetas: columnas de máximo 220 px (2 en celular)
+          return GridView.builder(
+            padding: const EdgeInsets.all(12),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              childAspectRatio: 0.52,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+            ),
             itemCount: books.length,
-            itemBuilder: (context, index) {
-              final book = books[index];
-              return ListTile(
-                leading: const Icon(Icons.menu_book),
-                title: Text(book['title'].toString()),
-                subtitle: Text(
-                  '${book['author']} · ${book['category']?['name'] ?? 'Sin categoría'}',
-                ),
-                trailing: Text('Disponibles: ${book['availableQuantity']}'),
-              );
-            },
+            itemBuilder: (context, index) => BookCard(book: books[index]),
           );
         },
       ),
