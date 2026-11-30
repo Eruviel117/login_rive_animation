@@ -91,6 +91,41 @@ class _BookFormScreenState extends State<BookFormScreen> {
     );
   }
 
+  // 14.14 Portada a partir de la URL escrita; si está vacía o falla, un aviso
+  Widget _coverPreview(String url) {
+    Widget placeholder(IconData icon, String text) => Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 40, color: Colors.grey),
+            const SizedBox(height: 6),
+            Text(text, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+          ],
+        );
+
+    return Center(
+      child: Container(
+        width: 140,
+        height: 200,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: url.isEmpty || !url.startsWith('http')
+            ? placeholder(Icons.image_outlined, 'Vista previa\nde la portada')
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) => progress == null
+                    ? child
+                    : const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                errorBuilder: (context, error, stack) =>
+                    placeholder(Icons.broken_image_outlined, 'No se pudo\ncargar la imagen'),
+              ),
+      ),
+    );
+  }
+
   String? _required(String? value) =>
       (value == null || value.trim().isEmpty) ? 'Campo obligatorio' : null;
 
@@ -148,12 +183,17 @@ class _BookFormScreenState extends State<BookFormScreen> {
               keyboardType: TextInputType.url,
               decoration: _decoration('URL de la portada (Supabase)', Icons.image,
                   hint: 'https://...supabase.co/storage/v1/object/public/productos/...'),
+              // 14.12 Redibujar para actualizar la vista previa mientras se escribe la URL
+              onChanged: (_) => setState(() {}),
               validator: (value) {
                 final v = value?.trim() ?? '';
                 if (v.isNotEmpty && !v.startsWith('http')) return 'Debe ser un enlace (https://...)';
                 return null;
               },
             ),
+            const SizedBox(height: 12),
+            // 14.13 Vista previa de la portada antes de guardar
+            _coverPreview(_imageCtrl.text.trim()),
             const SizedBox(height: 24),
             MaterialButton(
               height: 50,
