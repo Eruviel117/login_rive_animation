@@ -6,6 +6,7 @@ import '../widgets/book_card.dart';
 //13.7 Servicio con las peticiones a la API y formulario de crear/editar
 import '../services/book_service.dart';
 import 'book_form_screen.dart';
+import 'settings_screen.dart';
 
 // 12.1 StatefulWidget: la pantalla recuerda la búsqueda, la categoría elegida
 // y la petición actual a la API (para poder repetirla con "Reintentar")
@@ -175,6 +176,15 @@ class _BooksScreenState extends State<BooksScreen> {
       appBar: AppBar(
         title: const Text('Catálogo de libros'),
         actions: [
+          //15.7 Ir a Configuración (gafete de perfil)
+          IconButton(
+            tooltip: 'Configuración',
+            icon: const Icon(Icons.settings),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
           //9.5 Cerrar sesión en Firebase y regresar al Login
           IconButton(
             tooltip: 'Cerrar sesión',
