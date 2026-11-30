@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 // 11.1 Tarjeta de un libro: portada (Supabase), título, autor, categoría y disponibilidad
 class BookCard extends StatelessWidget {
-  const BookCard({super.key, required this.book});
+  const BookCard({super.key, required this.book, this.onTap});
 
   // Un libro tal como llega del JSON de GET /books
   final Map<String, dynamic> book;
+
+  // 14.6 Acción al tocar la tarjeta (abrir opciones de editar / eliminar)
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +20,10 @@ class BookCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Column(
+      // InkWell: efecto de toque y llamada a onTap
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 11.2 Portada desde la URL pública de Supabase Storage
@@ -64,6 +70,7 @@ class BookCard extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

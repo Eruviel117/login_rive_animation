@@ -1,33 +1,18 @@
-import 'dart:async';
-import 'dart:convert';
-import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 //9.4 Importar Firebase Auth y el Login para cerrar sesión
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login_screen.dart';
 import '../widgets/book_card.dart';
+//13.7 Servicio con las peticiones a la API y formulario de crear/editar
+import '../services/book_service.dart';
+import 'book_form_screen.dart';
 
 // 12.1 StatefulWidget: la pantalla recuerda la búsqueda, la categoría elegida
 // y la petición actual a la API (para poder repetirla con "Reintentar")
 class BooksScreen extends StatefulWidget {
   const BooksScreen({super.key});
 
-  // 6.1 Parámetro clave: URL base de la API library-backend (puerto 8091)
-  // - Web (Chrome): http://localhost:8091
-  // - Emulador Android: http://10.0.2.2:8091 (10.0.2.2 apunta a la PC desde el emulador)
-  // - Celular físico: usar la IP de tu computadora (ej. http://192.168.1.X:8091)
-  // 10.2 URL indicada al correr la app (celular físico), por ejemplo:
-  //      flutter run --dart-define=API_URL=http://localhost:8091  (con adb reverse)
-  static const String _apiUrl = String.fromEnvironment('API_URL');
-
-  // 10.1 Si no se indicó API_URL, se elige automáticamente según la plataforma
-  static String get baseUrl {
-    if (_apiUrl.isNotEmpty) return _apiUrl;
-    return (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-        ? 'http://10.0.2.2:8091'
-        : 'http://localhost:8091';
-  }
+  // La URL base de la API ahora vive en BookService (lib/services/book_service.dart)
 
   @override
   State<BooksScreen> createState() => _BooksScreenState();
@@ -43,32 +28,112 @@ class _BooksScreenState extends State<BooksScreen> {
   String _query = '';
   String _selectedCategory = _allCategories;
 
+  // Categorías de la última lista recibida (las usa el botón +)
+  Map<int, String> _lastCategories = {};
+
   @override
   void initState() {
     super.initState();
-    _booksFuture = fetchBooks();
+    _booksFuture = BookService.fetchBooks();
   }
 
-  // 6.2 Función para pedir la lista de libros al endpoint GET /books
-  Future<List<dynamic>> fetchBooks() async {
-    // Si el servidor no responde en 8 segundos, se considera no disponible
-    final response = await http
-        .get(Uri.parse('${BooksScreen.baseUrl}/books'))
-        .timeout(const Duration(seconds: 8));
+  // 12.4 "Reintentar" (y recargar después de crear/editar/borrar)
+  void _retry() {
+    setState(() {
+      _booksFuture = BookService.fetchBooks();
+    });
+  }
 
-    if (response.statusCode == 200) {
-      // utf8.decode para que se vean bien los acentos (ñ, á, é...)
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } else {
-      throw Exception('El servidor respondió ${response.statusCode}');
+  // 14.7 Categorías id -> nombre, sacadas de los libros (para el formulario)
+  Map<int, String> _categoryMap(List<dynamic> books) {
+    final map = <int, String>{};
+    for (final book in books) {
+      final id = book['category']?['categoryId'];
+      final name = book['category']?['name'];
+      if (id != null && name != null) map[id] = name;
+    }
+    return map;
+  }
+
+  // 14.8 CREATE / UPDATE: abre el formulario; si regresa true, recarga la lista
+  Future<void> _openForm(Map<int, String> categories, {Map<String, dynamic>? book}) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => BookFormScreen(book: book, categories: categories)),
+    );
+    if (changed == true && mounted) {
+      _retry();
+      _showMessage(book == null ? 'Libro agregado' : 'Libro actualizado');
     }
   }
 
-  // 12.4 "Reintentar": vuelve a lanzar la petición y redibuja
-  void _retry() {
-    setState(() {
-      _booksFuture = fetchBooks();
-    });
+  // 14.9 Opciones al tocar una tarjeta
+  void _showOptions(Map<String, dynamic> book, Map<int, String> categories) {
+    showModalBottomSheet(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(book['title'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(book['author'] ?? ''),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Editar'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _openForm(categories, book: book);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete, color: Colors.red),
+              title: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _confirmDelete(book);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 14.10 DELETE: confirmar antes de borrar
+  Future<void> _confirmDelete(Map<String, dynamic> book) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar libro'),
+        content: Text('¿Seguro que quieres eliminar "${book['title']}"? Esta acción no se puede deshacer.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await BookService.deleteBook(book['bookId']);
+      if (!mounted) return;
+      _retry();
+      _showMessage('Libro eliminado');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(e is BookApiException ? e.message : 'No se pudo conectar con el servidor.');
+    }
+  }
+
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   // 12.5 Aplica el buscador (por título) y el filtro de categoría
@@ -118,6 +183,12 @@ class _BooksScreenState extends State<BooksScreen> {
           ),
         ],
       ),
+      // 14.11 CREATE: botón + para agregar un libro
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(_lastCategories),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar'),
+      ),
       // 6.3 FutureBuilder: espera la respuesta de la API y dibuja el resultado
       body: FutureBuilder<List<dynamic>>(
         future: _booksFuture,
@@ -133,6 +204,7 @@ class _BooksScreenState extends State<BooksScreen> {
           }
 
           final books = snapshot.data ?? [];
+          _lastCategories = _categoryMap(books);
           final categories = _categoriesOf(books);
           final filtered = _filter(books);
 
@@ -183,7 +255,10 @@ class _BooksScreenState extends State<BooksScreen> {
                           mainAxisSpacing: 12,
                         ),
                         itemCount: filtered.length,
-                        itemBuilder: (context, index) => BookCard(book: filtered[index]),
+                        itemBuilder: (context, index) => BookCard(
+                          book: filtered[index],
+                          onTap: () => _showOptions(filtered[index], _categoryMap(books)),
+                        ),
                       ),
               ),
             ],
