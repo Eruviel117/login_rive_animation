@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 //9.4 Importar Firebase Auth y el Login para cerrar sesión
-import 'package:firebase_auth/firebase_auth.dart';
+import '../services/auth_service.dart';
 import 'login_screen.dart';
 import '../widgets/book_card.dart';
 //13.7 Servicio con las peticiones a la API y formulario de crear/editar
@@ -162,7 +162,8 @@ class _BooksScreenState extends State<BooksScreen> {
   }
 
   Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
+    // 16.9 Cierra sesión en Firebase y en Google
+    await AuthService.signOut();
     if (!mounted) return;
     Navigator.pushReplacement(
       context,

@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'books_screen.dart';
 //8.9 Importar la pantalla de registro
 import 'sign_up_screen.dart';
+//16.7 Servicio con el inicio de sesión de Google
+import '../services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -113,19 +115,8 @@ class _LoginScreenState extends State<LoginScreen> {
         password: pass,
       );
 
-      //5.6 Apagar loading, disparar éxito del osito y esperar a que termine su animación
-      setState(() {
-        _isLoading = false;
-      });
-      _trigSuccess?.fire();
-      await Future.delayed(const Duration(seconds: 2));
-
-      //5.7 Navegar al catálogo de libros de Spring Boot
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const BooksScreen()),
-      );
+      await _onLoginSuccess();
     } catch (e) {
       //5.8 Si Firebase rechaza el login, apagar loading y mostrar al osito triste
       //7.4 Mismo mensaje genérico, sin marcar error en ningún campo específico
@@ -134,6 +125,52 @@ class _LoginScreenState extends State<LoginScreen> {
         _isLoading = false;
       });
       _showInvalidCredentials();
+    }
+  }
+
+  //5.6 / 5.7 Éxito (correo o Google): apagar loading, osito celebra y navegar al catálogo
+  Future<void> _onLoginSuccess() async {
+    setState(() {
+      _isLoading = false;
+    });
+    _trigSuccess?.fire();
+    await Future.delayed(const Duration(seconds: 2));
+
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const BooksScreen()),
+    );
+  }
+
+  //16.6 Botón "Continuar con Google": mismo flujo del osito que el login normal
+  Future<void> _onGoogleLogin() async {
+    FocusScope.of(context).unfocus();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final signedIn = await AuthService.signInWithGoogle();
+      if (!mounted) return;
+      if (!signedIn) {
+        // El usuario cerró el selector de cuentas: solo se apaga el loading
+        setState(() => _isLoading = false);
+        return;
+      }
+      await _onLoginSuccess();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      _trigFail?.fire();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo iniciar sesión con Google. Intenta de nuevo.')),
+      );
     }
   }
   
@@ -306,6 +343,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           "Login",
                           style: TextStyle(color: Colors.white, fontSize: 18),
                         ),
+                ),
+                const SizedBox(height: 12),
+                //16.8 Botón "Continuar con Google"
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _onGoogleLogin,
+                  icon: const Text(
+                    'G',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.red),
+                  ),
+                  label: const Text(
+                    'Continuar con Google',
+                    style: TextStyle(color: Colors.black87, fontSize: 16),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(screenSize.width, 50),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(

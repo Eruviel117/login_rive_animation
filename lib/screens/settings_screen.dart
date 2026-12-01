@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../services/auth_service.dart';
 import 'login_screen.dart';
 
 // 15.1 Pantalla de Configuración con el gafete de perfil del usuario autenticado
@@ -41,7 +42,8 @@ class SettingsScreen extends StatelessWidget {
 
   // 15.2 Cerrar sesión y borrar todo el historial de pantallas
   Future<void> _logout(BuildContext context) async {
-    await FirebaseAuth.instance.signOut();
+    // 16.9 Cierra sesión en Firebase y en Google
+    await AuthService.signOut();
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
