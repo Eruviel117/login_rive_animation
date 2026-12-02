@@ -88,7 +88,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
         password: pass,
       );
       // Firebase inicia sesión automáticamente al registrar:
-      // cerramos esa sesión para que el usuario entre desde el Login
       await FirebaseAuth.instance.signOut();
 
       if (!mounted) return;

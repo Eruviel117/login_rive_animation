@@ -5,12 +5,10 @@ import 'package:http/http.dart' as http;
 import 'package:firebase_auth/firebase_auth.dart';
 
 // 13.1 Servicio con todas las peticiones a library-backend (/books).
-// Las pantallas no arman URLs ni headers: solo llaman a estos métodos.
+
 class BookService {
   // 6.1 / 10.1 / 10.2 URL base de la API library-backend (puerto 8091)
-  // - Celular físico: flutter run --dart-define=API_URL=http://localhost:8091 (con adb reverse)
-  // - Emulador Android: http://10.0.2.2:8091
-  // - Web (Chrome): http://localhost:8091
+
   static const String _apiUrl = String.fromEnvironment('API_URL');
 
   static String get baseUrl {
@@ -63,7 +61,7 @@ class BookService {
   }
 
   // 13.5 Headers con el token del usuario de Firebase.
-  // Spring Boot lo valida (firma de Google, expiración, emisor y audiencia).
+
   static Future<Map<String, String>> _authHeaders() async {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) {
