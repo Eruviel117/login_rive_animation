@@ -24,6 +24,8 @@ class SettingsScreen extends StatelessWidget {
           return 'Correo y contraseña';
         case 'google.com':
           return 'Google';
+        case 'github.com':
+          return 'GitHub';
         default:
           return p.providerId;
       }

@@ -173,6 +173,36 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     }
   }
+  //17.1 Botón "Continuar con GitHub": mismo flujo del osito que el login normal
+  Future<void> _onGitHubLogin() async {
+    FocusScope.of(context).unfocus();
+    _isChecking?.change(false);
+    _isHandsUp?.change(false);
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await AuthService.signInWithGitHub();
+      if (!mounted) return;
+      await _onLoginSuccess();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+      });
+      // Si el usuario cerró la página de GitHub, no es un error
+      final code = e is FirebaseAuthException ? e.code : '';
+      if (code == 'canceled' || code == 'web-context-canceled') return;
+
+      _trigFail?.fire();
+      final message = code == 'account-exists-with-different-credential'
+          ? 'Ese correo ya está registrado con otro método (Google o correo).'
+          : 'No se pudo iniciar sesión con GitHub ($code).';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
   
   //2.2 Crear los oyentes (listeners)
   @override
@@ -354,6 +384,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   label: const Text(
                     'Continuar con Google',
+                    style: TextStyle(color: Colors.black87, fontSize: 16),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size(screenSize.width, 50),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                //17.2 Botón "Continuar con GitHub"
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _onGitHubLogin,
+                  icon: const Icon(Icons.code, color: Colors.black, size: 24),
+                  label: const Text(
+                    'Continuar con GitHub',
                     style: TextStyle(color: Colors.black87, fontSize: 16),
                   ),
                   style: OutlinedButton.styleFrom(
