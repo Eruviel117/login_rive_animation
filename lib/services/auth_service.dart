@@ -47,6 +47,8 @@ class AuthService {
     final githubProvider = GithubAuthProvider();
     githubProvider.addScope('read:user');
     githubProvider.addScope('user:email');
+    // Mostrar siempre el selector de cuentas de GitHub
+    githubProvider.setCustomParameters({'prompt': 'select_account'});
 
     if (kIsWeb) {
       await FirebaseAuth.instance.signInWithPopup(githubProvider);
